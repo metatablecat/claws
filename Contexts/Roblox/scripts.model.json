@@ -1,0 +1,23 @@
+{
+	"ClassName": "Folder",
+	"Children": [
+		{
+			"Name": "serverload",
+			"ClassName": "Script",
+			"Properties": {
+				"Source": "require(script.Parent.Loader).loadSelf()",
+				"RunContext": "Server",
+				"Disabled": true
+			}
+		},
+		{
+			"Name": "clientload",
+			"ClassName": "Script",
+			"Properties": {
+				"Source": "require(script.Parent.Loader).loadSelf()",
+				"RunContext": "Client",
+				"Disabled": true
+			}
+		}
+	]
+}
