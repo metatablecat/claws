@@ -2,13 +2,12 @@
 	"name": "CatworkAppsPackage",
 	"tree": {
 		"$className": "Folder",
-
 		"catwork": {
-			"$path": "./Contexts/Roblox",
+			"$path": "./Contexts/Roblox/catwork",
+			"Catwork": {"$path": "./Catwork.luau"}
+		},
 
-			"Catwork": {
-				"$path": "./Catwork.luau"
-			}
-		}
+		"AppPackages": {"$className": "Folder"},
+		"deploy": {"$path": "./Contexts/Roblox/deploy.server.luau"}
 	}
 }

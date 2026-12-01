@@ -5,7 +5,7 @@
 			"Name": "serverload",
 			"ClassName": "Script",
 			"Properties": {
-				"Source": "require(script.Parent.Loader).loadSelf()",
+				"Source": "require(script.Parent.Parent.Bootstrapper).loadSelf()",
 				"RunContext": "Server",
 				"Disabled": true
 			}
@@ -14,7 +14,7 @@
 			"Name": "clientload",
 			"ClassName": "Script",
 			"Properties": {
-				"Source": "require(script.Parent.Loader).loadSelf()",
+				"Source": "require(script.Parent.Parent.Bootstrapper).loadSelf()",
 				"RunContext": "Client",
 				"Disabled": true
 			}

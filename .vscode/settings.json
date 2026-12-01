@@ -1,7 +1,7 @@
 {
 	"luau-lsp.platform.type": "roblox",
 	"luau-lsp.fflags.enableNewSolver": true,
-	"luau-lsp.sourcemap.autogenerate": false,
+	"luau-lsp.sourcemap.autogenerate": true,
 	"editor.tabSize": 4,
 	"editor.insertSpaces": false,
 
@@ -12,7 +12,7 @@
 		"editor.tabSize": 2,
 		"editor.insertSpaces": true
 	},
-	"luau-lsp.sourcemap.enabled": false,
+	"luau-lsp.sourcemap.enabled": true,
 	"luau-lsp.fflags.override": {
 		"LuauExportValueSyntax": "true"
 	}
