@@ -12,7 +12,7 @@ $$\   $$ |                   $$ |
  \______/                    \__|                                    
  
 JETPACK PACKAGE DEPLOYER - CATWORK DEPLOYER
-VERSION 1.0.0
+VERSION 1.0.1 - Upgraded for SharedContext system
 
 metatablecatgames 2026
 

@@ -62,11 +62,11 @@ end
 end
 
 export function __CATWORK_INTERNAL_INIT_VARCONTEXT(
-	modules: {[string]: ExportModule},
+	modules: {ExportModule},
 	defer: AsyncHandleFunc,
 	...
 )
-	for module, export in modules do loadModuleState(export, defer, ...) end
+	for _, export in modules do loadModuleState(export, defer, ...) end
 end
 
 const function newObjectHandle<T>(object): ObjectHandle<T>
