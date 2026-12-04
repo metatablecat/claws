@@ -93,18 +93,18 @@ const function loadGameContext(isServer: boolean)
 		stageChunk(game:GetService("ServerScriptService"), LOADMODE_SERVICES, stage)
 		stageChunk(ReplicatedStorage, LOADMODE_SHARED, stage)
 
-		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), task.defer)
+		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), task.defer, "server")
 	else
 		const LocalPlayer = game:GetService("Players").LocalPlayer
 
 		-- we cant stage here as much as we'd love to
 		const stage1, stage2 = {}, {}
 		stageChunk(ReplicatedFirst, LOADMODE_SERVICES, stage1)
-		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage1), task.defer, LocalPlayer)
+		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage1), task.defer, "sharedfirst", LocalPlayer)
 
 		if not game:IsLoaded() then game.Loaded:Wait() end
 		stageChunk(ReplicatedStorage, LOADMODE_BOTH, stage2)
-		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage2), task.defer, LocalPlayer)
+		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage2), task.defer, "shared", LocalPlayer)
 	end
 end
 
@@ -113,7 +113,7 @@ const function loadPluginContext()
 	const Catwork:Catwork = commonPreInit(script.Parent)
 	const stage = {}
 	shallowGetModules(script.Parent, SERVICE_QUERY, stage)
-	Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), task.defer)
+	Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), task.defer, "plugin")
 end
 
 export function loadSelf()
@@ -246,7 +246,10 @@ export function deployPack(package)
 	deploy(ServerScriptService, serverStoragePackages)
 	deploy(ReplicatedStorage, replicatedStoragePackages)
 	deploy(ReplicatedFirst, replicatedFirstPackages)
-
+	
+	const interfaces = package:FindFirstChild("Interfaces")
+	if interfaces then interfaces.Parent = CatworkFolder end
+	
 	CatworkFolder.Parent = ReplicatedFirst
 	for _, scriptobj in CatworkFolder:QueryDescendants("BaseScript") do
 		scriptobj.Enabled = true
