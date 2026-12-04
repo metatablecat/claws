@@ -9,6 +9,10 @@ LICENSED UNDER AN APACHE 2.0 LICENSE
 --!strict
 
 const BoundObjects: {[ObjectHandle<unknown>]: InitFn<unknown>} = {}
+const InitContextPostInits: {
+	untagged: {(string) -> ()},
+	[string]: {(string) -> ()}
+} = {untagged = {}}
 const HandleState: setmetatable<{[ObjectHandle<unknown>]: {
 	captured: unknown,
 	waiting: {thread}
@@ -64,9 +68,17 @@ end
 export function __CATWORK_INTERNAL_INIT_VARCONTEXT(
 	modules: {ExportModule},
 	defer: AsyncHandleFunc,
+	loadContextKey: string,
 	...
 )
+	assert(loadContextKey ~= "untagged", "'untagged' is used for global init events and cannot be used")
+
 	for _, export in modules do loadModuleState(export, defer, ...) end
+	const slot = InitContextPostInits[loadContextKey]
+	if slot then
+		for _, fn in slot do defer(fn, loadContextKey) end
+	end
+	for _, fn in InitContextPostInits.untagged do defer(fn, loadContextKey) end
 end
 
 const function newObjectHandle<T>(object): ObjectHandle<T>
@@ -104,6 +116,19 @@ export function RegisterInterfaceBinding<U, T...>(
 		BoundObjects[handle] = ifn
 		return handle
 	end
+end
+
+export function RegisterContextKeyPostInit(key: string, postInit: (key: string) -> ())
+	local slot = InitContextPostInits[key]
+	if not slot then
+		slot = {}
+		InitContextPostInits[key] = slot
+	end
+	table.insert(slot, postInit)
+end
+
+export function RegisterGlobalPostInit(postInit: (key: string) -> ())
+	table.insert(InitContextPostInits.untagged, postInit)
 end
 
 export const Service = RegisterInterfaceBinding<<boolean>>(function(serviceFn: (...unknown) -> ())
