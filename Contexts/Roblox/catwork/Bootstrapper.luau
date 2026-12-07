@@ -248,7 +248,10 @@ export function deployPack(package)
 	deploy(ReplicatedFirst, replicatedFirstPackages)
 	
 	const interfaces = package:FindFirstChild("Interfaces")
-	if interfaces then interfaces.Parent = CatworkFolder end
+	if interfaces then
+		warn("Interfaces at the root of packages is legacy behaviour and will be unsupported soon")
+		interfaces.Parent = CatworkFolder
+	end
 	
 	CatworkFolder.Parent = ReplicatedFirst
 	for _, scriptobj in CatworkFolder:QueryDescendants("BaseScript") do
