@@ -2,7 +2,7 @@
 	"name": "CatworkAppsPackage",
 	"tree": {
 		"$className": "Folder",
-		".catwork": {
+		"catwork": {
 			"$className": "Folder",
 
 			"Bootstrapper": {"$path": "./Contexts/Roblox.luau"},
@@ -31,7 +31,7 @@
 		"Deploy": {
 			"$className": "Script",
 			"$properties": {
-				"Source": "require(script.Parent[\".catwork\"].Bootstrapper).deployPack(script.Parent)"
+				"Source": "require(script.Parent.catwork.Bootstrapper).deployPack(script.Parent)"
 			}
 		}
 	}
