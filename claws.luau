@@ -1,7 +1,7 @@
 -- Handles API, slightly different way of attacking this thats much simpler
 
 type ClawInterface<U, A...> = {
-	HandleAdded: ((U) -> (), A...) -> ()
+	HandleAdded: (Claw<U>, (U) -> (), A...) -> ()
 } & ({
 	CanDestroy: false
 } | {
@@ -17,8 +17,8 @@ type ClawState<U, A...> = {
 	waiting: {thread},
 }
 
-type InternalClawState = ClawState<boolean> & {
-	initRunFn: (...unknown) -> ()
+type InternalClawState = ClawState<unknown> & {
+	initRunFn: (Claw<unknown>, ...unknown) -> ()
 }
 
 const ClawInterfaceRefs: {
@@ -97,10 +97,10 @@ end
 const function releaseClaw<U>(claw: Claw<U>, provider: ClawState<U, ...unknown>|InternalClawState, ...)
 	const resolver = getClawResolver(provider)
 	if provider.initRunFn then
-		provider.initRunFn(...)
+		provider.initRunFn(claw, ...)
 		resolver(true)
 	else
-		provider.interface.HandleAdded(resolver, ...)
+		provider.interface.HandleAdded(claw, resolver, ...)
 	end
 end
 
@@ -123,7 +123,7 @@ end
 const INIT_SERVICE_TEMPLATE = {
 	CanDestroy = false
 }
-export function InitClaw(initFn: (...unknown) -> ()): Claw<boolean>
+export function InitClaw(initFn: (Claw<boolean>, ...unknown) -> ()): Claw<boolean>
 	const handle = newClaw<<boolean>>()
 	const interface = {
 		handle = handle,
@@ -143,9 +143,8 @@ export function INTERNAL_loadInitClawsFor(
 	...
 )
 	for _, module in moduleExports do
-		for _, obj in module do
-			const linkstate = ServiceClaws[obj]
-			if linkstate then task.defer(releaseClaw, obj, linkstate, ...) end
-		end
+		const obj = module.Service
+		const linkstate = obj and ServiceClaws[obj]
+		if linkstate then task.defer(releaseClaw, obj, linkstate, ...) end
 	end
 end
