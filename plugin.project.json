@@ -3,9 +3,18 @@
 	"tree": {
 		"$className": "Folder",
 
-		"Catwork": {"$path": "./Catwork.luau"},
-		"Bootstrapper": {"$path": "./Contexts/Roblox/catwork/Bootstrapper.luau"},
-		"plugin": {"$path": "./Contexts/Roblox/plugin.server.luau"},
+		".catwork": {
+			"$className": "Folder",
+			"Catwork": {"$path": "./Catwork.luau"},
+			"Bootstrapper": {"$path": "./Contexts/Roblox.luau"},
+			"plugin": {
+				"$className": "Script",
+				"$properties": {
+					"Source": "require(script.Parent.Bootstrapper).loadSelf()"
+				}
+			}
+		},
+
 		"AppPackages": {"$className": "Folder"}
 	}
 }

@@ -2,12 +2,37 @@
 	"name": "CatworkAppsPackage",
 	"tree": {
 		"$className": "Folder",
-		"catwork": {
-			"$path": "./Contexts/Roblox/catwork",
-			"Catwork": {"$path": "./Catwork.luau"}
+		".catwork": {
+			"$className": "Folder",
+
+			"Bootstrapper": {"$path": "./Contexts/Roblox.luau"},
+			"Catwork": {"$path": "./Catwork.luau"},
+
+			"serverload": {
+				"$className": "Script",
+				"$properties": {
+					"Source": "require(script.Parent.Bootstrapper).loadSelf()",
+					"RunContext": "Server",
+					"Disabled": true
+				}
+			},
+
+			"clientload": {
+				"$className": "Script",
+				"$properties": {
+					"Source": "require(script.Parent.Bootstrapper).loadSelf()",
+					"RunContext": "Client",
+					"Disabled": true
+				}
+			}
 		},
 
 		"AppPackages": {"$className": "Folder"},
-		"deploy": {"$path": "./Contexts/Roblox/deploy.server.luau"}
+		"Deploy": {
+			"$className": "Script",
+			"$properties": {
+				"Source": "require(script.Parent[\".catwork\"].Bootstrapper).deployPack(script.Parent)"
+			}
+		}
 	}
 }
