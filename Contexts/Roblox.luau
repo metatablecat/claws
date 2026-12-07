@@ -114,7 +114,7 @@ const function loadPluginContext()
 	-- we'll use a similar staging strategy here though our query will be simpler
 	const Catwork:Catwork = commonPreInit(script.Parent)
 	const stage = {}
-	shallowGetModules(script.Parent, SERVICE_QUERY, stage)
+	shallowGetModules(script.Parent.Parent, SERVICE_QUERY, stage)
 	Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), task.defer, "plugin")
 end
 
