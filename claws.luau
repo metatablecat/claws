@@ -5,7 +5,7 @@ type ClawInterface<U, A...> = {
 } & ({
 	CanDestroy: false
 } | {
-	HandleDestroyed: (Claw<U>, U?) -> (),
+	HandleDestroyed: (Claw<U>, U?) -> ()?,
 	CanDestroy: true
 })
 
