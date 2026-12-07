@@ -1,12 +1,11 @@
 {
-	"name": "CatworkAppsPackage",
+	"name": "clawsApp",
 	"tree": {
 		"$className": "Folder",
-		"catwork": {
-			"$className": "Folder",
+		"claws": {
+			"$path": "./claws.luau",
 
 			"Bootstrapper": {"$path": "./Contexts/Roblox.luau"},
-			"Catwork": {"$path": "./Catwork.luau"},
 
 			"serverload": {
 				"$className": "Script",
@@ -31,7 +30,7 @@
 		"Deploy": {
 			"$className": "Script",
 			"$properties": {
-				"Source": "require(script.Parent.catwork.Bootstrapper).deployPack(script.Parent)"
+				"Source": "require(script.Parent.claws.Bootstrapper).deployPack(script.Parent)"
 			}
 		}
 	}

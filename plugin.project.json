@@ -1,11 +1,11 @@
 {
-	"name": "CatworkPlugin",
+	"name": "clawsPlugin",
 	"tree": {
 		"$className": "Folder",
 
-		"catwork": {
+		"claws": {
 			"$className": "Folder",
-			"Catwork": {"$path": "./Catwork.luau"},
+			"claws": {"$path": "./claws.luau"},
 			"Bootstrapper": {"$path": "./Contexts/Roblox.luau"},
 			"plugin": {
 				"$className": "Script",
