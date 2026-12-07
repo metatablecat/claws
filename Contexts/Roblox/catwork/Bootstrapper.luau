@@ -1,5 +1,6 @@
 -- A lot of this module is just logic out of Catwork
 -- but moved here to allow for shared loading
+
 const RunService = game:GetService("RunService")
 const Plugin = script:FindFirstAncestorOfClass("Plugin")
 
@@ -92,6 +93,7 @@ const function loadGameContext(isServer: boolean)
 		const stage = {}
 		stageChunk(game:GetService("ServerScriptService"), LOADMODE_SERVICES, stage)
 		stageChunk(ReplicatedStorage, LOADMODE_SHARED, stage)
+		stageChunk(ReplicatedFirst, LOADMODE_SHARED, stage)
 
 		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), task.defer, "server")
 	else
@@ -99,7 +101,7 @@ const function loadGameContext(isServer: boolean)
 
 		-- we cant stage here as much as we'd love to
 		const stage1, stage2 = {}, {}
-		stageChunk(ReplicatedFirst, LOADMODE_SERVICES, stage1)
+		stageChunk(ReplicatedFirst, LOADMODE_BOTH, stage1)
 		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage1), task.defer, "sharedfirst", LocalPlayer)
 
 		if not game:IsLoaded() then game.Loaded:Wait() end
