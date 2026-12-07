@@ -1,4 +1,4 @@
--- A lot of this module is just logic out of Catwork
+-- A lot of this module is just logic out of Claws
 -- but moved here to allow for shared loading
 
 const RunService = game:GetService("RunService")
@@ -11,10 +11,9 @@ const SERVICE_QUERY = ">#AppPackages>Instance>#Services>Instance"
 const SHARED_QUERY = ">#AppPackages>Instance>#SharedServices>Instance"
 
 -- update this type as needed
-type Catwork = {
-	__CATWORK_INTERNAL_INIT_VARCONTEXT: (
+type Claws = {
+	INTERNAL_loadInitClawsFor: (
 		modules: {[string]: any},
-		defer: typeof(task.defer),
 		...any
 	) -> ()
 }
@@ -70,24 +69,17 @@ const function stageChunk(
 	if loadMode > 1 then shallowGetModules(rootService, SHARED_QUERY, stage) end
 end
 
-const function commonPreInit(coreRoot: Instance?): Catwork
-	if not coreRoot then error("No 'catwork' coreroot") end
-	const CatworkModule = coreRoot:FindFirstChild("Catwork")
-	if not CatworkModule then error("No Catwork module in core folder") end
-	const Interfaces =  coreRoot:FindFirstChild("Interfaces")
+const function commonPreInit(ClawsModule: Instance?): Claws
+	if not ClawsModule then error("No claws module in core folder") end
 
-	const Catwork:Catwork = require(CatworkModule)
-	if Interfaces then
-		for _, interface in Interfaces:QueryDescendants(">ModuleScript") do require(interface) end
-	end
-
-	return Catwork
+	const Claws:Claws = require(ClawsModule)
+	return Claws
 end
 
 const function loadGameContext(isServer: boolean)
 	const ReplicatedStorage = game:GetService("ReplicatedStorage")
 	const ReplicatedFirst = game:GetService("ReplicatedFirst")
-	const Catwork = commonPreInit(ReplicatedFirst:FindFirstChild("catwork"))
+	const Claws = commonPreInit(ReplicatedFirst:FindFirstChild("claws"))
 
 	if isServer then
 		const stage = {}
@@ -95,27 +87,27 @@ const function loadGameContext(isServer: boolean)
 		stageChunk(ReplicatedStorage, LOADMODE_SHARED, stage)
 		stageChunk(ReplicatedFirst, LOADMODE_SHARED, stage)
 
-		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), task.defer, "server")
+		Claws.INTERNAL_loadInitClawsFor(loadModules(stage), task.defer, "server")
 	else
 		const LocalPlayer = game:GetService("Players").LocalPlayer
 
 		-- we cant stage here as much as we'd love to
 		const stage1, stage2 = {}, {}
 		stageChunk(ReplicatedFirst, LOADMODE_BOTH, stage1)
-		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage1), task.defer, "sharedfirst", LocalPlayer)
+		Claws.INTERNAL_loadInitClawsFor(loadModules(stage1), task.defer, "sharedfirst", LocalPlayer)
 
 		if not game:IsLoaded() then game.Loaded:Wait() end
 		stageChunk(ReplicatedStorage, LOADMODE_BOTH, stage2)
-		Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage2), task.defer, "shared", LocalPlayer)
+		Claws.INTERNAL_loadInitClawsFor(loadModules(stage2), task.defer, "shared", LocalPlayer)
 	end
 end
 
 const function loadPluginContext()
 	-- we'll use a similar staging strategy here though our query will be simpler
-	const Catwork:Catwork = commonPreInit(script.Parent)
+	const Claws:Claws = commonPreInit(script.Parent)
 	const stage = {}
 	stageChunk(script.Parent.Parent, LOADMODE_SERVICES, stage)
-	Catwork.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), task.defer, "plugin")
+	Claws.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), task.defer, "plugin")
 end
 
 export function loadSelf()
@@ -151,10 +143,8 @@ export function deployPack(package)
 		warn("Package is not parented to ServerScriptService. This may cause issues with code security.")
 	end
 
-	const CatworkFolder = package.catwork
-	const launcher = CatworkFolder.Catwork
-
-	CatworkFolder.Parent = ReplicatedFirst
+	const launcher = package.claws
+	launcher.Parent = ReplicatedFirst
 	const AppPackages = package.AppPackages
 
 	const function makeContext(folder: Instance, forceContext: string?)
@@ -252,11 +242,10 @@ export function deployPack(package)
 	const interfaces = package:FindFirstChild("Interfaces")
 	if interfaces then
 		warn("Interfaces at the root of packages is legacy behaviour and will be unsupported soon")
-		interfaces.Parent = CatworkFolder
+		interfaces.Parent = launcher
 	end
-	
-	CatworkFolder.Parent = ReplicatedFirst
-	for _, scriptobj in CatworkFolder:QueryDescendants("BaseScript") do
+
+	for _, scriptobj in launcher:QueryDescendants("BaseScript") do
 		scriptobj.Enabled = true
 	end
 
