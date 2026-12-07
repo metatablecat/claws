@@ -87,18 +87,18 @@ const function loadGameContext(isServer: boolean)
 		stageChunk(ReplicatedStorage, LOADMODE_SHARED, stage)
 		stageChunk(ReplicatedFirst, LOADMODE_SHARED, stage)
 
-		Claws.INTERNAL_loadInitClawsFor(loadModules(stage), task.defer, "server")
+		Claws.INTERNAL_loadInitClawsFor(loadModules(stage))
 	else
 		const LocalPlayer = game:GetService("Players").LocalPlayer
 
 		-- we cant stage here as much as we'd love to
 		const stage1, stage2 = {}, {}
 		stageChunk(ReplicatedFirst, LOADMODE_BOTH, stage1)
-		Claws.INTERNAL_loadInitClawsFor(loadModules(stage1), task.defer, "sharedfirst", LocalPlayer)
+		Claws.INTERNAL_loadInitClawsFor(loadModules(stage1), LocalPlayer)
 
 		if not game:IsLoaded() then game.Loaded:Wait() end
 		stageChunk(ReplicatedStorage, LOADMODE_BOTH, stage2)
-		Claws.INTERNAL_loadInitClawsFor(loadModules(stage2), task.defer, "shared", LocalPlayer)
+		Claws.INTERNAL_loadInitClawsFor(loadModules(stage2), LocalPlayer)
 	end
 end
 
@@ -107,7 +107,7 @@ const function loadPluginContext()
 	const Claws:Claws = commonPreInit(script.Parent)
 	const stage = {}
 	stageChunk(script.Parent.Parent, LOADMODE_SERVICES, stage)
-	Claws.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), task.defer, "plugin")
+	Claws.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), Plugin)
 end
 
 export function loadSelf()
