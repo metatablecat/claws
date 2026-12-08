@@ -165,7 +165,7 @@ export function extendClaw<T>(): (Claw<T>, (T) -> ())
 	return claw, getClawResolver(interface)
 end
 
-export function runAction<T>(fn: (Claw<T>, (T) -> ()) -> ()): Claw<T>
+export function runAction<T>(fn: ((T) -> (), Claw<T>) -> ()): Claw<T>
 	const claw, resolver = extendClaw<<T>>()
 	task.defer(fn, claw, resolver)
 	return claw
