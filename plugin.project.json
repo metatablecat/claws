@@ -3,7 +3,7 @@
 	"tree": {
 		"$className": "Folder",
 
-		"claws": {
+		"jetpack": {
 			"$className": "Folder",
 			"claws": {"$path": "./claws.luau"},
 			"Bootstrapper": {"$path": "./Contexts/Roblox.luau"},

@@ -22,17 +22,10 @@ type InterfaceClawState<U, A...> = IClawState<U> & {
 	__tag: "interface",
 	interface: ClawInterface<U, A...>,
 }
-type InternalClawState = IClawState<boolean> & {
-	__tag: "internal",
-	initRunFn: (Claw<boolean>, ...unknown) -> ()
-}
-type ClawState<U, A...> = VirtualClawState<U> | InterfaceClawState<U, A...> | InternalClawState
+type ClawState<U, A...> = VirtualClawState<U> | InterfaceClawState<U, A...>
 
 const ClawInterfaceRefs: {
 	[Claw<unknown>]: ClawState<unknown, ...unknown>
-} = {}
-const ServiceClaws: {
-	[Claw<boolean>]: InternalClawState
 } = {}
 
 export type Claw<U> = {
@@ -78,10 +71,7 @@ function Claw.Destroy<U>(self: Claw<U>)
 	const state = ClawInterfaceRefs[self]
 	if not state then return end
 
-	if (state.__tag == "interface" and state.interface.CanDestroy) or state.__tag == "internal" then
-		error("Cant destroy this claw")
-	end
-
+	if state.__tag == "interface" and state.interface.CanDestroy then error("Cant destroy this claw") end
 	ClawInterfaceRefs[self] = nil
 
 	if state.__tag == "interface" then
@@ -107,19 +97,13 @@ const function getClawResolver<U>(claw: ClawState<U, ...unknown>): (U) -> ()
 	end
 end
 
-const function releaseClaw<U>(claw: Claw<U>, provider: ClawState<U, ...unknown>|InternalClawState, ...)
+const function releaseClaw<U>(claw: Claw<U>, provider: ClawState<U, ...unknown>, ...)
 	const resolver = getClawResolver(provider)
-	if provider.__tag == "internal" then
-		const output = provider.initRunFn(claw, ...)
-		resolver(if output == nil then true else output)
-	elseif provider.__tag == "interface" then
-		provider.interface.HandleAdded(claw, resolver, ...)
-	else
-		error("invalid claw passed")
-	end
+	if provider.__tag ~= "interface" then error("invalid claw passed") end
+	provider.interface.HandleAdded(claw, resolver, ...)
 end
 
-export function extendInterface<U, A...>(
+export function createClawInterface<U, A...>(
 	InterfaceFunctions: ClawInterface<U, A...>
 ): (A...) -> Claw<U>
 	return function(...: A...)
@@ -136,22 +120,7 @@ export function extendInterface<U, A...>(
 	end
 end
 
-export function extendModule<T>(initFn: (Claw<boolean>, ...unknown) -> T): Claw<T>
-	const handle = newClaw<<T>>()
-	const interface = {
-		__tag = "internal",
-		handle = handle,
-		waiting = {},
-		initRunFn = initFn
-	}
-
-	ServiceClaws[handle] = interface
-	ClawInterfaceRefs[handle] = interface
-
-	return handle
-end
-
-export function extendClaw<T>(): (Claw<T>, (T) -> ())
+export function create<T>(): (Claw<T>, (T) -> ())
 	const claw = newClaw<<T>>()
 	-- this uses virtual state
 	-- so we dont need to define extra logic here
@@ -165,19 +134,8 @@ export function extendClaw<T>(): (Claw<T>, (T) -> ())
 	return claw, getClawResolver(interface)
 end
 
-export function runAction<T>(fn: ((T) -> (), Claw<T>) -> ()): Claw<T>
-	const claw, resolver = extendClaw<<T>>()
+export function wrap<T>(fn: ((T) -> (), Claw<T>) -> ()): Claw<T>
+	const claw, resolver = create<<T>>()
 	task.defer(fn, claw, resolver)
 	return claw
-end
-
-export function INTERNAL_loadInitClawsFor(
-	moduleExports,
-	...
-)
-	for _, module in moduleExports do
-		const obj = module.Service
-		const linkstate = obj and ServiceClaws[obj]
-		if linkstate then task.defer(releaseClaw, obj, linkstate, ...) end
-	end
 end

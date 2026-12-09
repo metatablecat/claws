@@ -2,8 +2,9 @@
 	"name": "clawsApp",
 	"tree": {
 		"$className": "Folder",
-		"claws": {
-			"$path": "./claws.luau",
+		"jetpack": {
+			"$className": "Folder",
+			"claws": {"$path": "./claws.luau"},
 
 			"Bootstrapper": {"$path": "./Contexts/Roblox.luau"},
 
@@ -30,7 +31,7 @@
 		"Deploy": {
 			"$className": "Script",
 			"$properties": {
-				"Source": "require(script.Parent.claws.Bootstrapper).deployPack(script.Parent)"
+				"Source": "require(script.Parent.jetpack.Bootstrapper).deployPack(script.Parent)"
 			}
 		}
 	}

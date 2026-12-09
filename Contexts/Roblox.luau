@@ -11,12 +11,7 @@ const SERVICE_QUERY = ">#AppPackages>Instance>#Services>Instance"
 const SHARED_QUERY = ">#AppPackages>Instance>#SharedServices>Instance"
 
 -- update this type as needed
-type Claws = {
-	INTERNAL_loadInitClawsFor: (
-		modules: {[string]: any},
-		...any
-	) -> ()
-}
+type Claws = {}
 
 const function loadUserModule(module: ModuleScript): (boolean, {[string]: unknown})
 	local ok, export: {[string]: any} = coroutine.resume(coroutine.create(require), module)
@@ -69,17 +64,9 @@ const function stageChunk(
 	if loadMode > 1 then shallowGetModules(rootService, SHARED_QUERY, stage) end
 end
 
-const function commonPreInit(ClawsModule: Instance?): Claws
-	if not ClawsModule then error("No claws module in core folder") end
-
-	const Claws:Claws = require(ClawsModule)
-	return Claws
-end
-
 const function loadGameContext(isServer: boolean)
 	const ReplicatedStorage = game:GetService("ReplicatedStorage")
 	const ReplicatedFirst = game:GetService("ReplicatedFirst")
-	const Claws = commonPreInit(ReplicatedFirst:FindFirstChild("claws"))
 
 	if isServer then
 		const stage = {}
@@ -87,27 +74,24 @@ const function loadGameContext(isServer: boolean)
 		stageChunk(ReplicatedStorage, LOADMODE_SHARED, stage)
 		stageChunk(ReplicatedFirst, LOADMODE_SHARED, stage)
 
-		Claws.INTERNAL_loadInitClawsFor(loadModules(stage))
+		loadModules(stage)
 	else
-		const LocalPlayer = game:GetService("Players").LocalPlayer
-
 		-- we cant stage here as much as we'd love to
 		const stage1, stage2 = {}, {}
 		stageChunk(ReplicatedFirst, LOADMODE_BOTH, stage1)
-		Claws.INTERNAL_loadInitClawsFor(loadModules(stage1), LocalPlayer)
+		loadModules(stage1)
 
 		if not game:IsLoaded() then game.Loaded:Wait() end
 		stageChunk(ReplicatedStorage, LOADMODE_BOTH, stage2)
-		Claws.INTERNAL_loadInitClawsFor(loadModules(stage2), LocalPlayer)
+		loadModules(stage2)
 	end
 end
 
 const function loadPluginContext()
 	-- we'll use a similar staging strategy here though our query will be simpler
-	const Claws:Claws = commonPreInit(script.Parent)
 	const stage = {}
 	stageChunk(script.Parent.Parent, LOADMODE_SERVICES, stage)
-	Claws.__CATWORK_INTERNAL_INIT_VARCONTEXT(loadModules(stage), Plugin)
+	loadModules(stage)
 end
 
 export function loadSelf()
@@ -143,7 +127,7 @@ export function deployPack(package)
 		warn("Package is not parented to ServerScriptService. This may cause issues with code security.")
 	end
 
-	const launcher = package.claws
+	const launcher = package.jetpack
 	launcher.Parent = ReplicatedFirst
 	const AppPackages = package.AppPackages
 
