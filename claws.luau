@@ -29,6 +29,7 @@ const ClawInterfaceRefs: {
 } = {}
 
 export type Claw<U> = {
+	read Tag: string,
 	read Get: (Claw<U>) -> U?,
 	read Wait: (Claw<U>) -> U,
 	read Destroy: (Claw<U>) -> (),
@@ -39,14 +40,14 @@ export type Claw<U> = {
 const Claw = {}
 Claw.__index = Claw
 
-const function newClaw<U>(): Claw<U>
-	const claw = setmetatable({}, Claw)
+const function newClaw<U>(tag: string): Claw<U>
+	const claw = setmetatable({Tag = tag}, Claw)
 	table.freeze(claw)
 	return claw
 end
 
 const function getClawState<U>(claw: U): ClawState<U, ...unknown>
-	return ClawInterfaceRefs[claw] or error("Trying to use a destroyed or invalid claw")
+	return ClawInterfaceRefs[claw] or error(`{claw} is destroyed or invalid`)
 end
 
 function Claw.Get<U>(self: Claw<U>): U?
@@ -72,8 +73,11 @@ function Claw.Destroy<U>(self: Claw<U>)
 	const state = ClawInterfaceRefs[self]
 	if not state then return end
 
-	if state.__tag == "interface" and state.interface.CanDestroy then error("Cant destroy this claw") end
+	if state.__tag == "interface" and state.interface.CanDestroy then error(`Cant destroy {self}`) end
 	ClawInterfaceRefs[self] = nil
+
+	if not state.capture then warn(`{self} was destroyed before it could resolve`) end
+
 	if state.__tag == "interface" then
 		const destroyFn = state.interface.HandleDestroyed
 		if destroyFn then task.defer(destroyFn, self, state.capture) end
@@ -91,8 +95,14 @@ function Claw.CanDestroy<U>(self: Claw<U>): boolean
 	or state.__tag == "virtual"
 end
 
+function Claw.__tostring<U>(self: Claw<U>): string
+	return `Claw<{self.Tag}>`
+end
+
 const function getClawResolver<U>(claw: ClawState<U, ...unknown>): (U) -> ()
 	return function(U)
+		-- check the claw isn't destroyed
+		if ClawInterfaceRefs[claw.handle] ~= claw then return end
 		if claw.capture then return end
 		claw.capture = U
 
@@ -104,17 +114,26 @@ const function getClawResolver<U>(claw: ClawState<U, ...unknown>): (U) -> ()
 	end
 end
 
-const function releaseClaw<U>(claw: Claw<U>, provider: ClawState<U, ...unknown>, ...)
-	const resolver = getClawResolver(provider)
-	if provider.__tag ~= "interface" then error("invalid claw passed") end
-	provider.interface.HandleAdded(claw, resolver, ...)
+const function interfaceRunClawFn<U>(fn: ((U) -> (), Claw<U>) -> (), claw: Claw<U>, resolver: (U) -> ())
+	const state = ClawInterfaceRefs[claw]
+	if not state then return end
+	fn(resolver, claw)
+
+	if not state.capture then
+		if ClawInterfaceRefs[claw] then
+			warn(`{claw} never resolves a value`)
+		end
+	end
 end
 
 export function createClawInterface<U, A...>(
+	name: string,
 	InterfaceFunctions: ClawInterface<U, A...>
 ): (A...) -> Claw<U>
 	return function(...: A...)
-		const handle = newClaw<<U>>()
+		if string.byte(name, 1, 1) == 64 then error("interface names cannot start with @") end
+
+		const handle = newClaw<<U>>(name)
 		const provider = {
 			__tag = "interface",
 			handle = handle,
@@ -122,13 +141,13 @@ export function createClawInterface<U, A...>(
 			waiting = {}
 		}
 		ClawInterfaceRefs[handle] = provider
-		task.defer(releaseClaw, handle, provider, ...)
+		task.defer(interfaceRunClawFn, InterfaceFunctions.HandleAdded, handle, provider)
 		return handle
 	end
 end
 
 export function create<T>(): (Claw<T>, (T) -> ())
-	const claw = newClaw<<T>>()
+	const claw = newClaw<<T>>("@virtual")
 	-- this uses virtual state
 	-- so we dont need to define extra logic here
 
@@ -143,6 +162,6 @@ end
 
 export function wrap<T>(fn: ((T) -> (), Claw<T>) -> ()): Claw<T>
 	const claw, resolver = create<<T>>()
-	task.defer(fn, claw, resolver)
+	task.defer(interfaceRunClawFn, fn, claw, resolver)
 	return claw
 end
