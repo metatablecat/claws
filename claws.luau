@@ -127,7 +127,7 @@ export function createClawInterface<U, A...>(
 			waiting = {}
 		}
 		ClawInterfaceRefs[handle] = provider
-		task.defer(interfaceRunClawFn, InterfaceFunctions.HandleAdded, getClawResolver(handle), handle)
+		task.defer(interfaceRunClawFn, InterfaceFunctions.HandleAdded, handle, getClawResolver(handle))
 		return handle
 	end
 end
