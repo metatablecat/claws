@@ -1,12 +1,18 @@
--- Handles API, slightly different way of attacking this thats much simpler
+type Resolver<U> = (U?) -> ()
 
 type ClawInterface<U, A...> = {
-	HandleAdded: (Claw<U>, (U) -> (), A...) -> (),
+	HandleAdded: (Claw<U>, Resolver<U>, A...) -> (),
+} & ({
+	CanDestroy: true,
 	HandleDestroyed: (Claw<U>, U?) -> ()?
-}
+} | {
+	CanDestroy: false
+})
 
 type IClawState<U> = {
 	handle: Claw<U>,
+	resolved: boolean,
+	canDestroy: boolean,
 	capture: U?,
 	waiting: {thread}
 }
@@ -20,16 +26,17 @@ type InterfaceClawState<U, A...> = IClawState<U> & {
 }
 type ClawState<U, A...> = VirtualClawState<U> | InterfaceClawState<U, A...>
 
-const ClawInterfaceRefs: {
+const ClawInterfaceRefs: setmetatable<{
 	[Claw<unknown>]: ClawState<unknown, ...unknown>
-} = {}
+}, {__mode: "k"}> = setmetatable({}, {__mode = "k"})
 
 export type Claw<U> = {
 	read Tag: string,
 	read Get: (Claw<U>) -> U?,
 	read Wait: (Claw<U>) -> U,
 	read Destroy: (Claw<U>) -> (),
-	read IsDestroyed: (Claw<U>) -> boolean
+	read IsDestroyed: (Claw<U>) -> boolean,
+	read CanDestroy: (Claw<U>) -> boolean
 }
 
 const Claw = {}
@@ -51,17 +58,15 @@ end
 
 function Claw.Wait<U>(self: Claw<U>): U
 	const state = getClawState(self)
-	local cap = state.capture
 
-	if not cap then
+	if not state.resolved then
 		const co = coroutine.running()
 		table.insert(state.waiting, co)
 		repeat
 			coroutine.yield()
-			cap = state.capture
-		until cap
+		until state.resolved
 	end
-	return cap
+	return state.capture
 end
 
 function Claw.Destroy<U>(self: Claw<U>)
@@ -69,7 +74,18 @@ function Claw.Destroy<U>(self: Claw<U>)
 	if not state then return end
 	ClawInterfaceRefs[self] = nil
 
-	if not state.capture then warn(`{self} was destroyed before it could resolve`) end
+	if not state.canDestroy then
+		error(`{self} cannot be destroyed`)
+	end
+
+	if not state.resolved then
+		warn(`{self} was destroyed before it could resolve`)
+		state.resolved = true
+		for _, v in state.waiting do
+			task.defer(v)
+		end
+		state.waiting = {}
+	end
 
 	if state.__tag == "interface" then
 		const destroyFn = state.interface.HandleDestroyed
@@ -81,15 +97,21 @@ function Claw.IsDestroyed<U>(self: Claw<U>): boolean
 	return ClawInterfaceRefs[self] == nil
 end
 
+function Claw.CanDestroy<U>(self: Claw<U>): boolean
+	const state = ClawInterfaceRefs[self]
+	return not state or state.canDestroy
+end	
+
 function Claw.__tostring<U>(self: Claw<U>): string
 	return `Claw<{self.Tag}>`
 end
 
-const function getClawResolver<U>(claw: ClawState<U, ...unknown>): (U) -> ()
+const function getClawResolver<U>(claw: ClawState<U, ...unknown>): Resolver<U>
 	return function(U)
 		-- check the claw isn't destroyed
 		if ClawInterfaceRefs[claw.handle] ~= claw then return end
-		if claw.capture then return end
+		if claw.resolved then return end
+		claw.resolved = true
 		claw.capture = U
 
 		for _, thread in claw.waiting do
@@ -100,14 +122,15 @@ const function getClawResolver<U>(claw: ClawState<U, ...unknown>): (U) -> ()
 	end
 end
 
-const function interfaceRunClawFn<U>(fn: ((U) -> (), Claw<U>) -> (), claw: Claw<U>, resolver: (U) -> ())
+const function interfaceRunClawFn<U>(fn: (Resolver<U>, Claw<U>) -> (), claw: Claw<U>, resolver: Resolver<U>)
 	const state = ClawInterfaceRefs[claw]
 	if not state then return end
 	fn(resolver, claw)
 
-	if not state.capture then
+	if not state.resolved then
 		if ClawInterfaceRefs[claw] then
 			warn(`{claw} never resolves a value`)
+			resolver()
 		end
 	end
 end
@@ -122,7 +145,9 @@ export function createClawInterface<U, A...>(
 		const handle = newClaw<<U>>(name)
 		const provider = {
 			__tag = "interface",
+			resolved = false,
 			handle = handle,
+			canDestroy = (InterfaceFunctions.CanDestroy or InterfaceFunctions.HandleRemoved) and true,
 			interface = InterfaceFunctions,
 			waiting = {}
 		}
@@ -132,13 +157,15 @@ export function createClawInterface<U, A...>(
 	end
 end
 
-export function create<T>(): (Claw<T>, (T) -> ())
+export function create<T>(canDestroy: boolean?): (Claw<T>, (T) -> ())
 	const claw = newClaw<<T>>("@virtual")
 	-- this uses virtual state
 	-- so we dont need to define extra logic here
 
 	const interface = {
 		__tag = "virtual",
+		resolved = false,
+		canDestroy = canDestroy and true,
 		handle = claw,
 		waiting = {}
 	}
@@ -146,8 +173,8 @@ export function create<T>(): (Claw<T>, (T) -> ())
 	return claw, getClawResolver(interface)
 end
 
-export function wrap<T>(fn: ((T) -> (), Claw<T>) -> ()): Claw<T>
-	const claw, resolver = create<<T>>()
+export function wrap<T>(fn: ((T) -> (), Claw<T>) -> (), canDestroy: boolean?): Claw<T>
+	const claw, resolver = create<<T>>(canDestroy or false)
 	task.defer(interfaceRunClawFn, fn, claw, resolver)
 	return claw
 end
