@@ -32,6 +32,7 @@ export type Claw<U> = {
 	read Get: (Claw<U>) -> U?,
 	read Wait: (Claw<U>) -> U,
 	read Destroy: (Claw<U>) -> (),
+	read CanDestroy: (Claw<U>) -> boolean,
 	read IsDestroyed: (Claw<U>) -> boolean
 }
 
@@ -73,7 +74,6 @@ function Claw.Destroy<U>(self: Claw<U>)
 
 	if state.__tag == "interface" and state.interface.CanDestroy then error("Cant destroy this claw") end
 	ClawInterfaceRefs[self] = nil
-
 	if state.__tag == "interface" then
 		const destroyFn = state.interface.HandleDestroyed
 		if destroyFn then task.defer(destroyFn, self, state.capture) end
@@ -82,6 +82,13 @@ end
 
 function Claw.IsDestroyed<U>(self: Claw<U>): boolean
 	return ClawInterfaceRefs[self] == nil
+end
+
+function Claw.CanDestroy<U>(self: Claw<U>): boolean
+	const state = ClawInterfaceRefs[self]
+	return not state
+	or (state.__tag == "interface" and state.interface.CanDestroy)
+	or state.__tag == "virtual"
 end
 
 const function getClawResolver<U>(claw: ClawState<U, ...unknown>): (U) -> ()
