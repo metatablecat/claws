@@ -1,13 +1,9 @@
 -- Handles API, slightly different way of attacking this thats much simpler
 
 type ClawInterface<U, A...> = {
-	HandleAdded: (Claw<U>, (U) -> (), A...) -> ()
-} & ({
-	CanDestroy: false
-} | {
-	HandleDestroyed: (Claw<U>, U?) -> ()?,
-	CanDestroy: true
-})
+	HandleAdded: (Claw<U>, (U) -> (), A...) -> (),
+	HandleDestroyed: (Claw<U>, U?) -> ()?
+}
 
 type IClawState<U> = {
 	handle: Claw<U>,
@@ -33,7 +29,6 @@ export type Claw<U> = {
 	read Get: (Claw<U>) -> U?,
 	read Wait: (Claw<U>) -> U,
 	read Destroy: (Claw<U>) -> (),
-	read CanDestroy: (Claw<U>) -> boolean,
 	read IsDestroyed: (Claw<U>) -> boolean
 }
 
@@ -72,8 +67,6 @@ end
 function Claw.Destroy<U>(self: Claw<U>)
 	const state = ClawInterfaceRefs[self]
 	if not state then return end
-
-	if state.__tag == "interface" and state.interface.CanDestroy then error(`Cant destroy {self}`) end
 	ClawInterfaceRefs[self] = nil
 
 	if not state.capture then warn(`{self} was destroyed before it could resolve`) end
@@ -86,13 +79,6 @@ end
 
 function Claw.IsDestroyed<U>(self: Claw<U>): boolean
 	return ClawInterfaceRefs[self] == nil
-end
-
-function Claw.CanDestroy<U>(self: Claw<U>): boolean
-	const state = ClawInterfaceRefs[self]
-	return not state
-	or (state.__tag == "interface" and state.interface.CanDestroy)
-	or state.__tag == "virtual"
 end
 
 function Claw.__tostring<U>(self: Claw<U>): string
@@ -141,7 +127,7 @@ export function createClawInterface<U, A...>(
 			waiting = {}
 		}
 		ClawInterfaceRefs[handle] = provider
-		task.defer(interfaceRunClawFn, InterfaceFunctions.HandleAdded, handle, provider)
+		task.defer(interfaceRunClawFn, InterfaceFunctions.HandleAdded, getClawResolver(handle), handle)
 		return handle
 	end
 end
